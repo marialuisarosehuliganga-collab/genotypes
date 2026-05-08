@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genetics Puzzle Quest: Mendelian Inheritance</title>
+
+  <!--
+  ================================================================
+  GENETICS PUZZLE QUEST: Mendelian Inheritance
+  Interactive Learning Game for Senior High School Biology
+  ================================================================
+
+  TEACHER QUICK-EDIT GUIDE:
+  ─────────────────────────
+  Search for these comment tags to find editable sections:
+
+  1. "=== EDIT GENETICS PROBLEMS HERE ===" — change parent
+     genotypes, trait names, correct answers per level.
+
+  2. "=== EDIT TEXT/INSTRUCTIONS HERE ===" — change all
+     displayed text: titles, instructions, feedback messages.
+
+  3. "=== EDIT LEVEL DIFFICULTY ===" — adjust timer, hints,
+     number of items per level.
+
+  4. "=== ANSWER KEY ===" — all correct answers in one place.
+
+  No other code needs to be touched for basic customization.
+  ================================================================
+  -->
+
+  <style>
+    /* ============================================================
+       CSS SECTION
+       Design Theme: "Warm Lab Notebook" — cream paper background,
+       rich botanical greens, ink-black text, pea/seed color accents.
+       Handwritten-meets-scientific aesthetic. Feels alive & organic.
+       ============================================================ */
+
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Nunito:wght@400;600;700;800&display=swap');
+
+    /* === CSS VARIABLES (re-theme by changing these) === */
+    :root {
+      --paper:      #faf6ee;
+      --paper2:     #f3edd9;
+      --ink:        #1a1208;
+      --green-d:    #2d5a27;
+      --green-m:    #4a8c3f;
+      --green-l:    #7ec26e;
+      --green-pale: #d4edce;
+      --amber:      #e8a020;
+      --amber-l:    #fde8b0;
+      --red:        #c0392b;
+      --red-l:      #fde8e6;
+      --blue:       #2471a3;
+      --blue-l:     #d6eaf8;
+      --purple:     #7d3c98;
+      --purple-l:   #e8daef;
+      --shadow:     rgba(26,18,8,0.12);
+      --radius:     12px;
+      --radius-lg:  20px;
+      --font-title: 'Playfair Display', serif;
+      --font-body:  'Nunito', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      /* Subtle paper grain texture via repeating gradient */
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 28px,
+          rgba(26,18,8,0.025) 28px,
+          rgba(26,18,8,0.025) 29px
+        );
+    }
+
+    /* ── LAYOUT ────────────────────────────────────────────── */
+    #app {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeUp 0.4s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── TOP BAR (HUD) ─────────────────────────────────────── */
+    #hud {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--green-d);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 3px 12px var(--shadow);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #hud.visible { display: flex; }
+    .hud-block { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .hud-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.7; }
+    .hud-val   { font-size: 1rem; font-weight: 800; }
+
+    /* Progress dots */
+    .level-dots { display: flex; gap: 6px; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      transition: background 0.3s;
+    }
+    .dot.done   { background: var(--green-l); }
+    .dot.active { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+
+    /* Timer */
+    #timer-val { transition: color 0.3s; }
+    #timer-val.warning { color: #ff8a65; }
+    #timer-val.danger  { color: #ff5252; animation: blink 0.5s ease infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ── CARD BASE ─────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: 0 4px 24px var(--shadow);
+      margin-bottom: 20px;
+      border: 1px solid rgba(26,18,8,0.07);
+    }
+
+    /* ── START SCREEN ──────────────────────────────────────── */
+    #start-screen { text-align: center; }
+
+    .title-block { margin-bottom: 32px; }
+    .game-emoji  { font-size: 4.5rem; display: block; margin-bottom: 8px;
+                   animation: float 3s ease-in-out infinite; }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+
+    h1.game-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.7rem, 5vw, 2.8rem);
+      color: var(--green-d);
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+    .game-subtitle {
+      font-size: 0.9rem;
+      color: #888;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* Level preview cards */
+    .level-previews {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+      margin: 24px 0;
+      text-align: left;
+    }
+    .lp-card {
+      background: var(--paper2);
+      border-radius: var(--radius);
+      padding: 16px;
+      border-left: 4px solid var(--green-m);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .lp-card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px var(--shadow); }
+    .lp-card:nth-child(2) { border-color: var(--amber); }
+    .lp-card:nth-child(3) { border-color: var(--purple); }
+    .lp-num { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #888; }
+    .lp-name { font-family: var(--font-title); font-size: 1.05rem; color: var(--ink); margin: 4px 0; }
+    .lp-desc { font-size: 0.78rem; color: #666; line-height: 1.4; }
+
+    /* Instructions box */
+    .inst-box {
+      background: var(--green-pale);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 16px 0;
+      text-align: left;
+    }
+    .inst-box h3 { font-family: var(--font-title); font-size: 1rem; color: var(--green-d); margin-bottom: 8px; }
+    .inst-box ul { padding-left: 18px; }
+    .inst-box li { font-size: 0.83rem; color: #444; margin-bottom: 5px; line-height: 1.5; }
+
+    /* ── BUTTONS ───────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 12px 28px;
+      border-radius: 50px;
+      border: none; cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 0.9rem; font-weight: 800;
+      letter-spacing: 0.5px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+    .btn-primary { background: var(--green-d); color: #fff; box-shadow: 0 4px 14px rgba(45,90,39,0.35); }
+    .btn-primary:hover { background: var(--green-m); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(45,90,39,0.4); }
+    .btn-secondary { background: var(--paper2); color: var(--ink); border: 1.5px solid rgba(26,18,8,0.15); }
+    .btn-secondary:hover { background: var(--paper); transform: translateY(-1px); }
+    .btn-amber { background: var(--amber); color: #fff; box-shadow: 0 4px 14px rgba(232,160,32,0.35); }
+    .btn-amber:hover { background: #d4901c; transform: translateY(-2px); }
+    .btn-sm { padding: 7px 16px; font-size: 0.75rem; }
+
+    .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+    /* ── GAME SCREEN ───────────────────────────────────────── */
+    .level-header {
+      margin-bottom: 18px;
+    }
+    .level-tag {
+      display: inline-block;
+      background: var(--green-pale);
+      color: var(--green-d);
+      font-size: 0.72rem; font-weight: 800;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 4px 12px; border-radius: 50px;
+      margin-bottom: 8px;
+    }
+    .level-tag.amber  { background: var(--amber-l); color: #a0600a; }
+    .level-tag.purple { background: var(--purple-l); color: var(--purple); }
+
+    h2.level-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.2rem, 3.5vw, 1.7rem);
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .level-task {
+      font-size: 0.88rem; color: #555; line-height: 1.6;
+    }
+
+    /* Cross display */
+    .cross-display {
+      display: flex; align-items: center; justify-content: center;
+      gap: 14px; margin: 18px 0;
+      flex-wrap: wrap;
+    }
+    .parent-box {
+      background: var(--paper2);
+      border-radius: var(--radius);
+      padding: 12px 22px;
+      text-align: center;
+      border: 1.5px solid rgba(26,18,8,0.1);
+    }
+    .parent-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #888; }
+    .parent-geno  { font-family: var(--font-title); font-size: 1.5rem; color: var(--ink); margin-top: 2px; }
+    .cross-symbol { font-size: 1.8rem; color: var(--green-d); font-weight: 900; }
+
+    /* ── PUNNETT SQUARE ────────────────────────────────────── */
+    .punnett-wrap {
+      display: flex; justify-content: center;
+      margin: 20px 0;
+    }
+    .punnett-grid {
+      display: grid;
+      grid-template-columns: 48px repeat(2, 90px);
+      grid-template-rows:    48px repeat(2, 90px);
+      gap: 3px;
+    }
+    .punnett-corner { /* empty top-left cell */ }
+    .punnett-header {
+      display: flex; align-items: center; justify-content: center;
+      background: var(--green-d);
+      color: #fff; border-radius: 8px;
+      font-family: var(--font-title); font-size: 1.1rem; font-weight: 700;
+    }
+    .punnett-header.row-h {
+      background: var(--green-m);
+    }
+    .punnett-cell {
+      position: relative;
+      background: #fff;
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-title); font-size: 1.05rem;
+      min-height: 90px; min-width: 90px;
+      transition: all 0.2s;
+      cursor: default;
+    }
+    .punnett-cell.drop-target {
+      border-color: var(--green-m);
+      background: var(--green-pale);
+    }
+    .punnett-cell.drag-over {
+      border-color: var(--amber);
+      background: var(--amber-l);
+      transform: scale(1.03);
+      box-shadow: 0 0 0 3px rgba(232,160,32,0.3);
+    }
+    .punnett-cell.correct {
+      border-color: var(--green-m); border-style: solid;
+      background: var(--green-pale);
+      color: var(--green-d);
+      animation: popIn 0.3s ease;
+    }
+    .punnett-cell.wrong {
+      border-color: var(--red); border-style: solid;
+      background: var(--red-l);
+      animation: shake 0.3s ease;
+    }
+    @keyframes popIn { 0%{transform:scale(0.8)}60%{transform:scale(1.1)}100%{transform:scale(1)} }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+    /* ── DRAG BANK ─────────────────────────────────────────── */
+    .bank-section { margin: 16px 0; }
+    .bank-label {
+      font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1.5px; color: #888; margin-bottom: 10px;
+    }
+    .drag-bank {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      padding: 14px; background: var(--paper2);
+      border-radius: var(--radius);
+      border: 1.5px dashed rgba(26,18,8,0.15);
+      min-height: 56px;
+    }
+
+    /* Drag chips */
+    .chip {
+      padding: 9px 18px;
+      border-radius: 50px;
+      border: 2px solid transparent;
+      background: #fff;
+      font-family: var(--font-title); font-size: 1rem;
+      font-weight: 700; color: var(--ink);
+      cursor: grab; user-select: none;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .chip:hover    { transform: translateY(-2px) scale(1.05); box-shadow: 0 4px 14px var(--shadow); }
+    .chip.dragging { opacity: 0.35; transform: scale(0.95); }
+    .chip.dominant    { border-color: var(--green-m); color: var(--green-d); }
+    .chip.recessive   { border-color: var(--amber);   color: #9a6010; }
+    .chip.heterozygous{ border-color: var(--blue);    color: var(--blue); }
+    .chip.phenotype-d { border-color: var(--purple);  color: var(--purple); background: var(--purple-l); }
+    .chip.phenotype-r { border-color: #e67e22;        color: #c0392b; background: #fde8e6; }
+
+    /* ── RATIO SECTION (Level 2 & 3) ──────────────────────── */
+    .ratio-container {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; flex-wrap: wrap; margin: 20px 0;
+    }
+    .ratio-slot {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .ratio-count {
+      font-family: var(--font-title); font-size: 2rem; color: var(--green-d);
+      font-weight: 900; line-height: 1;
+    }
+    .ratio-drop {
+      min-width: 100px; min-height: 54px;
+      border: 2px dashed var(--green-m);
+      border-radius: var(--radius);
+      background: var(--green-pale);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-title); font-size: 0.95rem;
+      color: #aaa; text-align: center; padding: 6px;
+      transition: all 0.2s;
+    }
+    .ratio-drop.drag-over {
+      border-color: var(--amber); background: var(--amber-l);
+      transform: scale(1.04);
+    }
+    .ratio-drop.correct {
+      border-style: solid; border-color: var(--green-m);
+      background: var(--green-pale); color: var(--green-d);
+      animation: popIn 0.3s ease;
+    }
+    .ratio-drop.wrong {
+      border-style: solid; border-color: var(--red);
+      background: var(--red-l);
+      animation: shake 0.3s ease;
+    }
+    .ratio-separator {
+      font-family: var(--font-title); font-size: 2.2rem;
+      color: var(--green-d); font-weight: 900; line-height: 1;
+      align-self: flex-end; padding-bottom: 6px;
+    }
+
+    /* Reference punnett (shown in L2, L3 as read-only) */
+    .ref-punnett {
+      display: flex; justify-content: center; margin: 14px 0;
+    }
+    .ref-grid {
+      display: grid;
+      grid-template-columns: 40px repeat(2, 70px);
+      grid-template-rows:    40px repeat(2, 70px);
+      gap: 2px;
+    }
+    .ref-header {
+      display: flex; align-items: center; justify-content: center;
+      background: var(--green-d); color: #fff;
+      border-radius: 6px; font-family: var(--font-title); font-size: 0.9rem;
+    }
+    .ref-header.row-h { background: var(--green-m); }
+    .ref-cell {
+      display: flex; align-items: center; justify-content: center;
+      background: var(--green-pale);
+      border-radius: 6px;
+      font-family: var(--font-title); font-size: 0.9rem;
+      color: var(--green-d); font-weight: 700;
+    }
+
+    /* ── FEEDBACK BOX ──────────────────────────────────────── */
+    #feedback-box {
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      font-size: 0.88rem; font-weight: 700;
+      text-align: center;
+      margin: 14px 0;
+      display: none;
+      animation: fadeUp 0.3s ease;
+    }
+    #feedback-box.correct { display:block; background: var(--green-pale); color: var(--green-d); border: 1.5px solid var(--green-l); }
+    #feedback-box.wrong   { display:block; background: var(--red-l);      color: var(--red);     border: 1.5px solid #f1948a; }
+    #feedback-box.info    { display:block; background: var(--blue-l);     color: var(--blue);    border: 1.5px solid #85c1e9; }
+
+    /* ── HINT BOX ──────────────────────────────────────────── */
+    #hint-box {
+      background: var(--amber-l);
+      border: 1.5px solid #f0c070;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 0.82rem; color: #7a4f00;
+      display: none; margin: 10px 0;
+    }
+    #hint-box.visible { display: block; animation: fadeUp 0.3s ease; }
+
+    /* ── RESULTS SCREEN ────────────────────────────────────── */
+    #results-screen { text-align: center; }
+    .trophy { font-size: 5rem; display: block; margin-bottom: 8px;
+              animation: float 2.5s ease-in-out infinite; }
+    .final-score {
+      font-family: var(--font-title); font-size: 3.5rem;
+      color: var(--green-d); margin: 8px 0;
+    }
+    .grade-label {
+      display: inline-block; padding: 6px 22px; border-radius: 50px;
+      font-size: 0.9rem; font-weight: 800; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 20px;
+    }
+    .grade-S { background: var(--green-pale); color: var(--green-d); }
+    .grade-A { background: var(--amber-l);    color: #8a5a00; }
+    .grade-B { background: var(--blue-l);     color: var(--blue); }
+    .grade-C { background: var(--red-l);      color: var(--red); }
+
+    .level-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px; margin: 20px 0; text-align: left;
+    }
+    .lr-card {
+      background: var(--paper2); border-radius: var(--radius);
+      padding: 14px; border-left: 4px solid var(--green-m);
+    }
+    .lr-card:nth-child(2) { border-color: var(--amber); }
+    .lr-card:nth-child(3) { border-color: var(--purple); }
+    .lr-level { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #888; }
+    .lr-score { font-family: var(--font-title); font-size: 1.5rem; color: var(--ink); margin: 2px 0; }
+    .lr-label { font-size: 0.78rem; color: #666; }
+
+    .concept-box {
+      background: var(--green-pale);
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: left; margin: 16px 0;
+    }
+    .concept-box h3 { font-family: var(--font-title); font-size: 1rem; color: var(--green-d); margin-bottom: 8px; }
+    .concept-box p  { font-size: 0.82rem; color: #444; line-height: 1.7; }
+
+    /* ── SOUND TOGGLE ──────────────────────────────────────── */
+    #sound-btn {
+      position: fixed; bottom: 16px; right: 16px;
+      background: var(--green-d); color: #fff;
+      border: none; border-radius: 50%;
+      width: 46px; height: 46px;
+      font-size: 1.2rem; cursor: pointer;
+      box-shadow: 0 3px 12px var(--shadow);
+      transition: all 0.2s; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #sound-btn:hover { background: var(--green-m); transform: scale(1.08); }
+
+    /* ── RESPONSIVE ────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .punnett-grid {
+        grid-template-columns: 36px repeat(2, 72px);
+        grid-template-rows:    36px repeat(2, 72px);
+      }
+      .punnett-cell { min-height: 72px; min-width: 72px; font-size: 0.9rem; }
+      .ratio-count  { font-size: 1.6rem; }
+      .chip         { font-size: 0.88rem; padding: 7px 14px; }
+    }
+
+    /* ── UTILITIES ─────────────────────────────────────────── */
+    .mt8  { margin-top: 8px; }
+    .mt16 { margin-top: 16px; }
+    .text-muted { color: #888; font-size: 0.82rem; }
+    hr.divider { border: none; border-top: 1.5px solid rgba(26,18,8,0.08); margin: 18px 0; }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     HTML STRUCTURE SECTION
+     All game screens live inside #app
+     ============================================================ -->
+<div id="app">
+
+  <!-- ════════════════════════════════════════════════════
+       HUD — shown during gameplay
+       ════════════════════════════════════════════════════ -->
+  <div id="hud">
+    <div class="hud-block">
+      <span class="hud-label">Level</span>
+      <span class="hud-val" id="hud-level">1 / 3</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Progress</span>
+      <div class="level-dots" id="level-dots">
+        <div class="dot active" id="dot-1"></div>
+        <div class="dot"       id="dot-2"></div>
+        <div class="dot"       id="dot-3"></div>
+      </div>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Score</span>
+      <span class="hud-val" id="hud-score">0</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Time</span>
+      <span class="hud-val" id="timer-val">90s</span>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════
+       SCREEN 1 — START
+       ════════════════════════════════════════════════════ -->
+  <div id="start-screen" class="screen active">
+    <div class="card" style="text-align:center; padding: 40px 28px;">
+      <div class="title-block">
+        <span class="game-emoji">🌱</span>
+        <!-- === EDIT TEXT/INSTRUCTIONS HERE === -->
+        <h1 class="game-title">Genetics Puzzle Quest</h1>
+        <p class="game-subtitle">Mendelian Inheritance · Senior Biology</p>
+      </div>
+
+      <div class="level-previews">
+        <div class="lp-card">
+          <div class="lp-num">Level 1</div>
+          <div class="lp-name">Punnett Square Builder</div>
+          <div class="lp-desc">Drag allele pairs to complete a monohybrid cross (Bb × Bb).</div>
+        </div>
+        <div class="lp-card">
+          <div class="lp-num">Level 2</div>
+          <div class="lp-name">Genotype Ratio</div>
+          <div class="lp-desc">Match genotypes (BB, Bb, bb) to their ratio slots (1:2:1).</div>
+        </div>
+        <div class="lp-card">
+          <div class="lp-num">Level 3</div>
+          <div class="lp-name">Phenotype Ratio</div>
+          <div class="lp-desc">Drag phenotypes (Tall/Short) to determine the 3:1 phenotype ratio.</div>
+        </div>
+      </div>
+
+      <!-- === EDIT TEXT/INSTRUCTIONS HERE === -->
+      <div class="inst-box">
+        <h3>📋 How to Play</h3>
+        <ul>
+          <li>Read the cross and task carefully before dragging.</li>
+          <li>Drag chips from the <strong>Item Bank</strong> to the highlighted drop zones.</li>
+          <li>Get instant feedback — green = correct, red = try again.</li>
+          <li>Complete all slots in a level to unlock the next one.</li>
+          <li>A 90-second timer runs each level — work quickly!</li>
+          <li>Use the <strong>Hint</strong> button if you're stuck.</li>
+        </ul>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startGame()">🌿 Start Game</button>
+      </div>
+
+      <p class="text-muted mt8">High Score: <strong id="hi-score-val">0</strong></p>
+    </div>
+  </div><!-- /start-screen -->
+
+  <!-- ════════════════════════════════════════════════════
+       SCREEN 2 — GAME
+       ════════════════════════════════════════════════════ -->
+  <div id="game-screen" class="screen">
+
+    <!-- Level header (filled dynamically) -->
+    <div class="card">
+      <div class="level-header">
+        <div class="level-tag" id="level-tag">Level 1</div>
+        <h2 class="level-title" id="level-title">Punnett Square Builder</h2>
+        <p class="level-task" id="level-task">Complete the Punnett square for the cross below.</p>
+      </div>
+
+      <!-- Cross display -->
+      <div class="cross-display" id="cross-display">
+        <!-- Injected by JS -->
+      </div>
+
+      <hr class="divider">
+
+      <!-- Dynamic level content (Punnett / ratio UI) -->
+      <div id="level-content"></div>
+
+      <!-- Hint box -->
+      <div id="hint-box"></div>
+
+      <!-- Feedback -->
+      <div id="feedback-box"></div>
+
+      <!-- Action buttons -->
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-sm" onclick="resetLevel()">↺ Reset Level</button>
+        <button class="btn btn-amber btn-sm" onclick="showHint()">💡 Hint</button>
+        <button class="btn btn-primary btn-sm" id="next-btn" style="display:none;" onclick="nextLevel()">Next Level →</button>
+      </div>
+    </div>
+
+  </div><!-- /game-screen -->
+
+  <!-- ════════════════════════════════════════════════════
+       SCREEN 3 — RESULTS
+       ════════════════════════════════════════════════════ -->
+  <div id="results-screen" class="screen">
+    <div class="card" style="text-align:center; padding:36px 28px;">
+      <span class="trophy">🏆</span>
+      <!-- === EDIT TEXT/INSTRUCTIONS HERE === -->
+      <h1 class="game-title" style="font-size:1.8rem;">Quest Complete!</h1>
+      <div class="final-score" id="final-score">0</div>
+      <div class="grade-label" id="grade-badge">Grade A</div>
+
+      <div class="level-results" id="level-results"></div>
+
+      <!-- Key concept summary -->
+      <div class="concept-box" id="concept-summary">
+        <h3>🔬 Key Concepts Reviewed</h3>
+        <!-- filled by JS from SUMMARY_FACTS -->
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startGame()">↺ Play Again</button>
+        <button class="btn btn-secondary" onclick="showScreen('start-screen')">🏠 Main Menu</button>
+      </div>
+    </div>
+  </div><!-- /results-screen -->
+
+</div><!-- #app -->
+
+<!-- Sound toggle (fixed corner) -->
+<button id="sound-btn" onclick="toggleSound()" title="Toggle Sound">🔊</button>
+
+<!-- ============================================================
+     JAVASCRIPT SECTION
+     Sections: Config → Data → State → Engine → Level Renderers
+     ============================================================ -->
+<script>
+/* ============================================================
+   === EDIT LEVEL DIFFICULTY ===
+   Global settings teachers can adjust.
+   ============================================================ */
+const CONFIG = {
+  LEVEL_TIME:       90,    // Seconds per level. Increase to make easier.
+  POINTS_FIRST_TRY: 30,    // Points for correct answer on first attempt.
+  POINTS_RETRY:     15,    // Points for correct answer after retrying.
+  TOTAL_LEVELS:      3,
+};
+
+/* ============================================================
+   === EDIT TEXT/INSTRUCTIONS HERE ===
+   Summary facts shown on the results screen.
+   ============================================================ */
+const SUMMARY_FACTS = [
+  "🧬 <strong>Mendel's Law of Segregation:</strong> Each organism carries two alleles for each trait; these segregate during gamete formation.",
+  "👑 <strong>Dominance:</strong> When one allele masks the effect of another, it is called dominant (uppercase letter). The masked allele is recessive (lowercase).",
+  "📊 <strong>Genotype Ratio (Bb × Bb):</strong> BB : Bb : bb = 1 : 2 : 1",
+  "🌱 <strong>Phenotype Ratio (Bb × Bb):</strong> Dominant trait : Recessive trait = 3 : 1",
+  "🔲 <strong>Punnett Square:</strong> A grid used to predict the probability of offspring genotypes from a given cross.",
+];
+
+/* ============================================================
+   === EDIT GENETICS PROBLEMS HERE ===
+
+   Each level is defined below. Teachers can safely change:
+   - parentA / parentB  → the two parent genotypes
+   - traitName          → what the gene controls (e.g. "Height")
+   - dominant           → the dominant trait name
+   - recessive          → the recessive trait name
+   - dominantAllele     → uppercase letter used (e.g. "B")
+   - recessiveAllele    → lowercase letter used (e.g. "b")
+
+   The game auto-calculates the Punnett square outcomes from
+   the parent genotypes — you do NOT need to list them manually.
+
+   For Level 2 and 3, the ratio arrays are ALSO auto-derived.
+   ============================================================ */
+const GENETICS_DATA = {
+  /* ── LEVEL 1: Complete the Punnett Square ─────────────── */
+  level1: {
+    title: "Punnett Square Builder",
+    tagColor: "green",
+    // === EDIT HERE ===
+    traitName:       "Plant Height",
+    dominant:        "Tall",
+    recessive:       "Short",
+    dominantAllele:  "B",       // capital = dominant
+    recessiveAllele: "b",       // lowercase = recessive
+    parentA:         "Bb",      // Parent 1 genotype
+    parentB:         "Bb",      // Parent 2 genotype
+    task: "Drag the correct allele pairs into each cell of the Punnett square to complete the cross.",
+    hint: "Each cell combines ONE allele from Parent 1 (top row) with ONE allele from Parent 2 (left column). Top-left cell = first allele from each parent.",
+  },
+
+  /* ── LEVEL 2: Genotype Ratio ───────────────────────────── */
+  level2: {
+    title: "Genotype Ratio Puzzle",
+    tagColor: "amber",
+    traitName:       "Plant Height",
+    dominant:        "Tall",
+    recessive:       "Short",
+    dominantAllele:  "B",
+    recessiveAllele: "b",
+    parentA:         "Bb",
+    parentB:         "Bb",
+    // Ratio order for display: [homozygous dominant, heterozygous, homozygous recessive]
+    // counts must match 1:2:1 for a standard Bb × Bb cross
+    ratioCounts:     [1, 2, 1],
+    task: "The completed Punnett square is shown below. Drag each genotype (BB, Bb, bb) to its correct ratio slot.",
+    hint: "Count each genotype in the Punnett square: how many BB? how many Bb? how many bb?",
+  },
+
+  /* ── LEVEL 3: Phenotype Ratio ──────────────────────────── */
+  level3: {
+    title: "Phenotype Ratio Challenge",
+    tagColor: "purple",
+    traitName:       "Plant Height",
+    dominant:        "Tall",
+    recessive:       "Short",
+    dominantAllele:  "B",
+    recessiveAllele: "b",
+    parentA:         "Bb",
+    parentB:         "Bb",
+    // 3 dominant : 1 recessive phenotype
+    ratioCounts:     [3, 1],
+    task: "Based on the Punnett square, determine the phenotype ratio. Drag 'Tall' and 'Short' to the correct ratio slots.",
+    hint: "Any genotype with at least one dominant allele (B) shows the dominant phenotype. Only bb shows the recessive phenotype.",
+  },
+};
+
+/* ============================================================
+   === ANSWER KEY ===
+   Auto-generated from GENETICS_DATA — teachers do NOT need
+   to edit this section. It recalculates whenever parent
+   genotypes in GENETICS_DATA are changed.
+   ============================================================ */
+function buildAnswerKey(data) {
+  const { dominantAllele: D, recessiveAllele: r, parentA, parentB } = data;
+
+  // Extract alleles from parent genotypes (e.g. "Bb" → ["B","b"])
+  function alleles(geno) { return geno.split(''); }
+  const pA = alleles(parentA); // e.g. ["B","b"]
+  const pB = alleles(parentB); // e.g. ["B","b"]
+
+  // Build 2×2 Punnett square outcomes
+  // Row = parent A alleles, Col = parent B alleles
+  const cells = [
+    sortGenotype(pA[0] + pB[0]),
+    sortGenotype(pA[0] + pB[1]),
+    sortGenotype(pA[1] + pB[0]),
+    sortGenotype(pA[1] + pB[1]),
+  ];
+  return cells;
+}
+
+/* Sorts a genotype so dominant allele comes first (e.g. "bB" → "Bb") */
+function sortGenotype(g) {
+  const alleles = g.split('');
+  // Dominant alleles (uppercase) come first
+  alleles.sort((a, b) => {
+    const aUp = a === a.toUpperCase();
+    const bUp = b === b.toUpperCase();
+    if (aUp && !bUp) return -1;
+    if (!aUp && bUp) return 1;
+    return a.localeCompare(b);
+  });
+  return alleles.join('');
+}
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+let state = {
+  currentLevel: 1,
+  score:        0,
+  levelScores:  { 1: 0, 2: 0, 3: 0 },
+  timerInterval: null,
+  timeLeft:      CONFIG.LEVEL_TIME,
+  completedCells: 0,
+  totalCells:     0,
+  firstTryMap:   {},   // { cellId: true/false } — was first try correct?
+  soundOn:       true,
+  hiScore:       parseInt(localStorage.getItem('gpq_hi') || '0'),
+};
+
+/* ============================================================
+   AUDIO ENGINE (Web Audio API — no files needed)
+   ============================================================ */
+let _actx = null;
+function actx() {
+  if (!_actx) _actx = new (window.AudioContext || window.webkitAudioContext)();
+  return _actx;
+}
+function beep(freq, type, dur, vol=0.12) {
+  if (!state.soundOn) return;
+  try {
+    const ctx = actx(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+function sfxOk()     { beep(440,'sine',.1); setTimeout(()=>beep(550,'sine',.15),80); setTimeout(()=>beep(660,'sine',.2),160); }
+function sfxErr()    { beep(220,'sawtooth',.2,.1); }
+function sfxDone()   { [440,550,660,880].forEach((f,i)=>setTimeout(()=>beep(f,'sine',.35,.12),i*90)); }
+function sfxTick()   { beep(900,'square',.04,.06); }
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  document.getElementById('sound-btn').textContent = state.soundOn ? '🔊' : '🔇';
+}
+
+/* ============================================================
+   SCREEN MANAGEMENT
+   ============================================================ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const inGame = id === 'game-screen';
+  document.getElementById('hud').classList.toggle('visible', inGame);
+}
+
+/* ============================================================
+   GAME FLOW
+   ============================================================ */
+function startGame() {
+  state.currentLevel = 1;
+  state.score        = 0;
+  state.levelScores  = { 1:0, 2:0, 3:0 };
+  showScreen('game-screen');
+  loadLevel(1);
+}
+
+function loadLevel(n) {
+  state.completedCells = 0;
+  state.firstTryMap    = {};
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('feedback-box').className = '';
+  document.getElementById('feedback-box').style.display = 'none';
+  document.getElementById('hint-box').className = '';
+
+  updateHUD();
+  startTimer();
+
+  const renderers = [null, renderLevel1, renderLevel2, renderLevel3];
+  if (renderers[n]) renderers[n]();
+}
+
+function nextLevel() {
+  stopTimer();
+  state.levelScores[state.currentLevel] = state.score;
+
+  if (state.currentLevel >= CONFIG.TOTAL_LEVELS) {
+    showResults();
+    return;
+  }
+  state.currentLevel++;
+  sfxDone();
+  loadLevel(state.currentLevel);
+}
+
+function resetLevel() {
+  stopTimer();
+  loadLevel(state.currentLevel);
+}
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timeLeft = CONFIG.LEVEL_TIME;
+  renderTimerDisplay();
+
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    renderTimerDisplay();
+    if (state.timeLeft <= 10) sfxTick();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      showFeedback('⏰ Time\'s up! Moving to next level...', 'wrong');
+      setTimeout(nextLevel, 2000);
+    }
+  }, 1000);
+}
+function stopTimer() { clearInterval(state.timerInterval); }
+function renderTimerDisplay() {
+  const el = document.getElementById('timer-val');
+  el.textContent = state.timeLeft + 's';
+  el.className = state.timeLeft <= 10 ? 'hud-val danger'
+               : state.timeLeft <= 20 ? 'hud-val warning'
+               : 'hud-val';
+}
+
+/* ============================================================
+   HUD UPDATE
+   ============================================================ */
+function updateHUD() {
+  document.getElementById('hud-level').textContent = `${state.currentLevel} / ${CONFIG.TOTAL_LEVELS}`;
+  document.getElementById('hud-score').textContent = state.score;
+
+  // Update progress dots
+  for (let i = 1; i <= CONFIG.TOTAL_LEVELS; i++) {
+    const dot = document.getElementById(`dot-${i}`);
+    dot.className = i < state.currentLevel  ? 'dot done'
+                  : i === state.currentLevel ? 'dot active'
+                  : 'dot';
+  }
+}
+
+/* ============================================================
+   FEEDBACK
+   ============================================================ */
+function showFeedback(msg, type='info') {
+  const box = document.getElementById('feedback-box');
+  box.innerHTML = msg;
+  box.className = type;   // 'correct' | 'wrong' | 'info'
+  box.style.display = 'block';
+  clearTimeout(box._t);
+  if (type !== 'correct' || state.completedCells < state.totalCells) {
+    box._t = setTimeout(() => { box.style.display='none'; }, 3500);
+  }
+}
+
+/* ============================================================
+   HINT SYSTEM
+   ============================================================ */
+function showHint() {
+  const hints = {
+    1: GENETICS_DATA.level1.hint,
+    2: GENETICS_DATA.level2.hint,
+    3: GENETICS_DATA.level3.hint,
+  };
+  const box = document.getElementById('hint-box');
+  box.textContent = '💡 ' + hints[state.currentLevel];
+  box.className = 'visible';
+}
+
+/* ============================================================
+   DRAG & DROP HELPERS
+   ============================================================ */
+let _dragging = null;   // Reference to dragged DOM element
+
+function makeDraggable(el, data) {
+  el.setAttribute('draggable', 'true');
+  el.dataset.dd = JSON.stringify(data);
+
+  el.addEventListener('dragstart', e => {
+    _dragging = el;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'copy';
+    e.dataTransfer.setData('text/plain', JSON.stringify(data));
+  });
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+    _dragging = null;
+  });
+}
+
+function makeDropZone(el, onDrop) {
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    const raw = e.dataTransfer.getData('text/plain');
+    try { onDrop(el, JSON.parse(raw), _dragging); } catch(err) {}
+  });
+}
+
+/* ============================================================
+   LEVEL 1 RENDERER — Punnett Square Builder
+   ============================================================ */
+function renderLevel1() {
+  const d  = GENETICS_DATA.level1;
+  const answers = buildAnswerKey(d);  // e.g. ["BB","Bb","Bb","bb"]
+
+  document.getElementById('level-tag').textContent  = 'Level 1';
+  document.getElementById('level-tag').className    = 'level-tag';
+  document.getElementById('level-title').textContent = d.title;
+  document.getElementById('level-task').textContent  = d.task;
+
+  state.totalCells = 4;  // 2×2 Punnett
+
+  // ── Cross display ──
+  renderCrossDisplay(d);
+
+  // ── Build Punnett square HTML ──
+  const pA = d.parentA.split('');   // e.g. ["B","b"]
+  const pB = d.parentB.split('');
+
+  const content = document.getElementById('level-content');
+  content.innerHTML = `
+    <!-- Legend -->
+    <p class="text-muted" style="margin-bottom:12px;">
+      <strong>${d.dominantAllele}</strong> = ${d.dominant} (dominant) &nbsp;|&nbsp;
+      <strong>${d.recessiveAllele}</strong> = ${d.recessive} (recessive)
+    </p>
+
+    <!-- Punnett square -->
+    <div class="punnett-wrap">
+      <div class="punnett-grid" id="punnett">
+        <!-- Row 0: corner + column headers -->
+        <div class="punnett-corner"></div>
+        <div class="punnett-header">${pA[0]}</div>
+        <div class="punnett-header">${pA[1]}</div>
+        <!-- Row 1: row header + cells 0,1 -->
+        <div class="punnett-header row-h">${pB[0]}</div>
+        <div class="punnett-cell drop-target" id="pc-0" data-idx="0">?</div>
+        <div class="punnett-cell drop-target" id="pc-1" data-idx="1">?</div>
+        <!-- Row 2: row header + cells 2,3 -->
+        <div class="punnett-header row-h">${pB[1]}</div>
+        <div class="punnett-cell drop-target" id="pc-2" data-idx="2">?</div>
+        <div class="punnett-cell drop-target" id="pc-3" data-idx="3">?</div>
+      </div>
+    </div>
+
+    <!-- Draggable bank -->
+    <div class="bank-section">
+      <div class="bank-label">🌿 Allele Bank — drag to Punnett square</div>
+      <div class="drag-bank" id="bank-l1"></div>
+    </div>`;
+
+  // Populate bank with shuffled answer chips + decoys
+  const bank = document.getElementById('bank-l1');
+  const allGenotypes = [...new Set(answers)]; // unique genotypes
+  // Provide 2 copies of each unique genotype so bank isn't depleted
+  const bankItems = shuffle([...answers, ...allGenotypes]);
+  bankItems.forEach((g, idx) => {
+    const chip = makeChip(g, idx, chipStyle(g, d));
+    makeDraggable(chip, { value: g, bankId: `l1-${idx}` });
+    bank.appendChild(chip);
+  });
+
+  // Attach drop zones to Punnett cells
+  for (let i = 0; i < 4; i++) {
+    const cell = document.getElementById(`pc-${i}`);
+    makeDropZone(cell, (zone, data, dragEl) => {
+      if (zone.classList.contains('correct')) return; // already filled
+      const expected = answers[i];
+      if (data.value === expected) {
+        zone.textContent = data.value;
+        zone.classList.remove('drop-target');
+        zone.classList.add('correct');
+        if (dragEl) dragEl.style.visibility = 'hidden';
+        sfxOk();
+        const isFirst = state.firstTryMap[`pc-${i}`] !== false;
+        state.score += isFirst ? CONFIG.POINTS_FIRST_TRY : CONFIG.POINTS_RETRY;
+        state.completedCells++;
+        updateHUD();
+        showFeedback(`✅ Correct! ${data.value} — ${phenotypeOf(data.value, d)}.`, 'correct');
+        checkLevelComplete();
+      } else {
+        zone.classList.add('wrong');
+        setTimeout(() => zone.classList.remove('wrong'), 500);
+        state.firstTryMap[`pc-${i}`] = false;
+        sfxErr();
+        showFeedback(`❌ That's not right. Remember: combine one allele from each parent header.`, 'wrong');
+      }
+    });
+  }
+}
+
+/* ============================================================
+   LEVEL 2 RENDERER — Genotype Ratio
+   ============================================================ */
+function renderLevel2() {
+  const d       = GENETICS_DATA.level2;
+  const answers = buildAnswerKey(d);   // ["BB","Bb","Bb","bb"]
+
+  document.getElementById('level-tag').textContent  = 'Level 2';
+  document.getElementById('level-tag').className    = 'level-tag amber';
+  document.getElementById('level-title').textContent = d.title;
+  document.getElementById('level-task').textContent  = d.task;
+
+  state.totalCells = 3;  // three ratio slots: BB, Bb, bb
+
+  renderCrossDisplay(d);
+
+  // Derive the three unique genotypes in order: homoDom, het, homoRec
+  const D = d.dominantAllele, r = d.recessiveAllele;
+  const homoD = D+D, het = D+r, homoR = r+r;
+  const ratioOrder = [homoD, het, homoR];
+  const counts     = d.ratioCounts;  // [1, 2, 1]
+
+  const content = document.getElementById('level-content');
+  content.innerHTML = `
+    <!-- Read-only completed Punnett for reference -->
+    <p class="text-muted" style="margin-bottom:10px;">Completed Punnett Square (reference):</p>
+    ${buildRefPunnett(d)}
+
+    <p class="text-muted mt8">
+      <strong>${D}</strong> = ${d.dominant} (dominant) &nbsp;|&nbsp;
+      <strong>${r}</strong> = ${d.recessive} (recessive)
+    </p>
+
+    <!-- Ratio drop zones -->
+    <p class="bank-label mt16">Genotype Ratio:</p>
+    <div class="ratio-container" id="ratio-container">
+      ${ratioOrder.map((g, i) => `
+        <div class="ratio-slot">
+          <div class="ratio-count">${counts[i]}</div>
+          <div class="ratio-drop" id="rd-${i}" data-idx="${i}">Drop here</div>
+        </div>
+        ${i < ratioOrder.length-1 ? '<div class="ratio-separator">:</div>' : ''}
+      `).join('')}
+    </div>
+
+    <!-- Draggable bank -->
+    <div class="bank-section">
+      <div class="bank-label">🧬 Genotype Bank — drag to ratio slots</div>
+      <div class="drag-bank" id="bank-l2"></div>
+    </div>`;
+
+  // Populate bank
+  const bank = document.getElementById('bank-l2');
+  shuffle([...ratioOrder, homoD, het, homoR]).forEach((g, idx) => {
+    const chip = makeChip(g, idx, chipStyle(g, d));
+    makeDraggable(chip, { value: g, bankId: `l2-${idx}` });
+    bank.appendChild(chip);
+  });
+
+  // Attach drop zones
+  ratioOrder.forEach((correct, i) => {
+    const dz = document.getElementById(`rd-${i}`);
+    makeDropZone(dz, (zone, data, dragEl) => {
+      if (zone.classList.contains('correct')) return;
+      if (data.value === correct) {
+        zone.textContent = data.value;
+        zone.classList.add('correct');
+        if (dragEl) dragEl.style.visibility = 'hidden';
+        sfxOk();
+        const isFirst = state.firstTryMap[`rd-${i}`] !== false;
+        state.score += isFirst ? CONFIG.POINTS_FIRST_TRY : CONFIG.POINTS_RETRY;
+        state.completedCells++;
+        updateHUD();
+        showFeedback(`✅ Correct! ${data.value} appears ${counts[i]} time(s) in the cross.`, 'correct');
+        checkLevelComplete();
+      } else {
+        zone.classList.add('wrong');
+        setTimeout(() => zone.classList.remove('wrong'), 500);
+        state.firstTryMap[`rd-${i}`] = false;
+        sfxErr();
+        showFeedback(`❌ Not quite. Count each genotype carefully in the Punnett square.`, 'wrong');
+      }
+    });
+  });
+}
+
+/* ============================================================
+   LEVEL 3 RENDERER — Phenotype Ratio
+   ============================================================ */
+function renderLevel3() {
+  const d       = GENETICS_DATA.level3;
+  const answers = buildAnswerKey(d);
+
+  document.getElementById('level-tag').textContent  = 'Level 3';
+  document.getElementById('level-tag').className    = 'level-tag purple';
+  document.getElementById('level-title').textContent = d.title;
+  document.getElementById('level-task').textContent  = d.task;
+
+  state.totalCells = 2;  // two phenotype slots: dominant, recessive
+
+  renderCrossDisplay(d);
+
+  const counts = d.ratioCounts;   // [3, 1]
+  const phenos = [d.dominant, d.recessive];
+
+  const content = document.getElementById('level-content');
+  content.innerHTML = `
+    <!-- Reference Punnett -->
+    <p class="text-muted" style="margin-bottom:10px;">Completed Punnett Square (reference):</p>
+    ${buildRefPunnett(d)}
+
+    <p class="text-muted mt8">
+      <em>Any genotype with at least one <strong>${d.dominantAllele}</strong> allele = 
+      <strong>${d.dominant}</strong> phenotype.</em><br>
+      <em>Only <strong>${d.recessiveAllele+d.recessiveAllele}</strong> = 
+      <strong>${d.recessive}</strong> phenotype.</em>
+    </p>
+
+    <!-- Phenotype ratio drop zones -->
+    <p class="bank-label mt16">Phenotype Ratio:</p>
+    <div class="ratio-container" id="ratio-container">
+      ${phenos.map((p, i) => `
+        <div class="ratio-slot">
+          <div class="ratio-count">${counts[i]}</div>
+          <div class="ratio-drop" id="pd-${i}" data-idx="${i}">Drop here</div>
+        </div>
+        ${i < phenos.length-1 ? '<div class="ratio-separator">:</div>' : ''}
+      `).join('')}
+    </div>
+
+    <!-- Draggable bank -->
+    <div class="bank-section">
+      <div class="bank-label">🌻 Phenotype Bank — drag to ratio slots</div>
+      <div class="drag-bank" id="bank-l3"></div>
+    </div>`;
+
+  // Populate bank
+  const bank = document.getElementById('bank-l3');
+  shuffle([...phenos, d.dominant, d.recessive]).forEach((p, idx) => {
+    const chip = makeChip(p, idx, p === d.dominant ? 'phenotype-d' : 'phenotype-r');
+    makeDraggable(chip, { value: p, bankId: `l3-${idx}` });
+    bank.appendChild(chip);
+  });
+
+  // Attach drop zones
+  phenos.forEach((correct, i) => {
+    const dz = document.getElementById(`pd-${i}`);
+    makeDropZone(dz, (zone, data, dragEl) => {
+      if (zone.classList.contains('correct')) return;
+      if (data.value === correct) {
+        zone.textContent = data.value;
+        zone.classList.add('correct');
+        if (dragEl) dragEl.style.visibility = 'hidden';
+        sfxOk();
+        const isFirst = state.firstTryMap[`pd-${i}`] !== false;
+        state.score += isFirst ? CONFIG.POINTS_FIRST_TRY : CONFIG.POINTS_RETRY;
+        state.completedCells++;
+        updateHUD();
+        const msg = i === 0
+          ? `✅ Correct! ${counts[0]} out of 4 offspring show the ${d.dominant} (dominant) phenotype.`
+          : `✅ Correct! ${counts[1]} out of 4 offspring show the ${d.recessive} (recessive) phenotype.`;
+        showFeedback(msg, 'correct');
+        checkLevelComplete();
+      } else {
+        zone.classList.add('wrong');
+        setTimeout(() => zone.classList.remove('wrong'), 500);
+        state.firstTryMap[`pd-${i}`] = false;
+        sfxErr();
+        showFeedback(`❌ Try again. Think about which phenotype appears more often.`, 'wrong');
+      }
+    });
+  });
+}
+
+/* ============================================================
+   LEVEL COMPLETE CHECK
+   ============================================================ */
+function checkLevelComplete() {
+  if (state.completedCells < state.totalCells) return;
+
+  stopTimer();
+  sfxDone();
+
+  // Time bonus
+  const bonus = Math.round(state.timeLeft * 0.5);
+  state.score += bonus;
+  updateHUD();
+
+  const msgs = {
+    1: `🎉 Punnett square complete! The offspring genotypes are: ${buildAnswerKey(GENETICS_DATA.level1).join(', ')}.`,
+    2: `🎉 Correct! The genotype ratio is ${GENETICS_DATA.level2.ratioCounts.join(':')} (${GENETICS_DATA.level2.ratioCounts.map((c,i)=>[GENETICS_DATA.level2.dominantAllele+GENETICS_DATA.level2.dominantAllele, GENETICS_DATA.level2.dominantAllele+GENETICS_DATA.level2.recessiveAllele, GENETICS_DATA.level2.recessiveAllele+GENETICS_DATA.level2.recessiveAllele][i]).join(' : ')}).`,
+    3: `🎉 Excellent! The phenotype ratio is ${GENETICS_DATA.level3.dominant} : ${GENETICS_DATA.level3.recessive} = ${GENETICS_DATA.level3.ratioCounts.join(':')}.`,
+  };
+
+  showFeedback(msgs[state.currentLevel] + ` (+${bonus} time bonus pts)`, 'correct');
+  document.getElementById('next-btn').style.display = 'inline-flex';
+  document.getElementById('next-btn').textContent =
+    state.currentLevel < CONFIG.TOTAL_LEVELS ? 'Next Level →' : '🏆 See Results';
+}
+
+/* ============================================================
+   RESULTS SCREEN
+   ============================================================ */
+function showResults() {
+  showScreen('results-screen');
+
+  if (state.score > state.hiScore) {
+    state.hiScore = state.score;
+    localStorage.setItem('gpq_hi', state.score);
+  }
+
+  document.getElementById('final-score').textContent = state.score;
+  document.getElementById('hi-score-val').textContent = state.hiScore;
+
+  // Grade
+  const maxScore = CONFIG.TOTAL_LEVELS * (CONFIG.POINTS_FIRST_TRY * 4 + CONFIG.LEVEL_TIME * 0.5);
+  const pct  = Math.min(100, Math.round((state.score / maxScore) * 100));
+  const grade = pct >= 85 ? {g:'S — Outstanding', cls:'grade-S'}
+              : pct >= 70 ? {g:'A — Excellent',   cls:'grade-A'}
+              : pct >= 55 ? {g:'B — Good',         cls:'grade-B'}
+                          : {g:'C — Keep Practising', cls:'grade-C'};
+
+  const badge = document.getElementById('grade-badge');
+  badge.textContent = grade.g;
+  badge.className   = `grade-label ${grade.cls}`;
+
+  // Per-level scores
+  const grid = document.getElementById('level-results');
+  grid.innerHTML = '';
+  const lnames = ['', 'Punnett Square Builder', 'Genotype Ratio', 'Phenotype Ratio'];
+  for (let i = 1; i <= CONFIG.TOTAL_LEVELS; i++) {
+    grid.innerHTML += `
+      <div class="lr-card">
+        <div class="lr-level">Level ${i}</div>
+        <div class="lr-score">${state.levelScores[i] || state.score} pts</div>
+        <div class="lr-label">${lnames[i]}</div>
+      </div>`;
+  }
+
+  // Concept summary
+  const facts = shuffle(SUMMARY_FACTS).slice(0, 3);
+  document.getElementById('concept-summary').innerHTML =
+    `<h3>🔬 Key Concepts Reviewed</h3>` +
+    facts.map(f => `<p style="margin-bottom:8px;">${f}</p>`).join('');
+}
+
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
+
+/* Renders the "Parent A × Parent B" cross header */
+function renderCrossDisplay(d) {
+  document.getElementById('cross-display').innerHTML = `
+    <div class="parent-box">
+      <div class="parent-label">Parent 1</div>
+      <div class="parent-geno">${d.parentA}</div>
+    </div>
+    <div class="cross-symbol">×</div>
+    <div class="parent-box">
+      <div class="parent-label">Parent 2</div>
+      <div class="parent-geno">${d.parentB}</div>
+    </div>`;
+}
+
+/* Builds a small read-only reference Punnett square */
+function buildRefPunnett(d) {
+  const answers = buildAnswerKey(d);
+  const pA = d.parentA.split('');
+  const pB = d.parentB.split('');
+  return `
+    <div class="ref-punnett">
+      <div class="ref-grid">
+        <div></div>
+        <div class="ref-header">${pA[0]}</div>
+        <div class="ref-header">${pA[1]}</div>
+        <div class="ref-header row-h">${pB[0]}</div>
+        <div class="ref-cell">${answers[0]}</div>
+        <div class="ref-cell">${answers[1]}</div>
+        <div class="ref-header row-h">${pB[1]}</div>
+        <div class="ref-cell">${answers[2]}</div>
+        <div class="ref-cell">${answers[3]}</div>
+      </div>
+    </div>`;
+}
+
+/* Determines phenotype label for a genotype */
+function phenotypeOf(geno, d) {
+  const hasDOM = geno.includes(d.dominantAllele);
+  return hasDOM ? d.dominant + ' (dominant)' : d.recessive + ' (recessive)';
+}
+
+/* Returns CSS class for chip styling based on genotype */
+function chipStyle(g, d) {
+  if (g === d.dominantAllele + d.dominantAllele) return 'dominant';
+  if (g === d.recessiveAllele + d.recessiveAllele) return 'recessive';
+  return 'heterozygous';
+}
+
+/* Creates a draggable chip element */
+function makeChip(label, idx, styleClass) {
+  const chip = document.createElement('div');
+  chip.className = `chip ${styleClass}`;
+  chip.id = `chip-${idx}-${Math.random().toString(36).slice(2,5)}`;
+  chip.textContent = label;
+  return chip;
+}
+
+/* Fisher-Yates shuffle */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ============================================================
+   INITIALIZATION
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('hi-score-val').textContent = state.hiScore;
+});
+</script>
+</body>
+</html>
